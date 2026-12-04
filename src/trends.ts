@@ -21,6 +21,7 @@ export interface MetricTrend {
 }
 
 type TimedSample = { timestamp: string; epoch: number; value: number };
+type TrendGroup = { first: TimedSample; last: TimedSample; seen: Set<number> };
 const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 export function parseTimestamp(timestamp: string): number {
@@ -48,8 +49,7 @@ export function calculateMetricTrends(samples: readonly MetricSample[]): MetricT
     throw new RangeError('At most 100000 samples');
   }
 
-  const groups = new Map<string, TimedSample[]>();
-  const observed = new Map<string, Set<number>>();
+  const groups = new Map<string, TrendGroup>();
 
   for (const sample of samples) {
     if (!sample || typeof sample.metricId !== 'string' || !sample.metricId.trim()) {
@@ -61,24 +61,23 @@ export function calculateMetricTrends(samples: readonly MetricSample[]): MetricT
 
     const id = sample.metricId.trim();
     const epoch = parseTimestamp(sample.timestamp);
-    const used = observed.get(id) ?? new Set<number>();
-    if (used.has(epoch)) {
+    const group = groups.get(id);
+    const point = { timestamp: sample.timestamp, epoch, value: sample.value };
+    if (!group) {
+      groups.set(id, { first: point, last: point, seen: new Set([epoch]) });
+      continue;
+    }
+    if (group.seen.has(epoch)) {
       throw new RangeError(`Duplicate sample timestamp for metric "${id}"`);
     }
-    used.add(epoch);
-    observed.set(id, used);
-
-    const group = groups.get(id) ?? [];
-    group.push({ timestamp: sample.timestamp, epoch, value: sample.value });
-    groups.set(id, group);
+    group.seen.add(epoch);
+    if (epoch < group.first.epoch) group.first = point;
+    if (epoch > group.last.epoch) group.last = point;
   }
 
   const output: MetricTrend[] = [];
-  for (const [metricId, group] of groups) {
-    if (group.length < 2) continue;
-    const ordered = [...group].sort((a, b) => a.epoch - b.epoch);
-    const first = ordered[0];
-    const last = ordered[ordered.length - 1];
+  for (const [metricId, { first, last, seen }] of groups) {
+    if (seen.size < 2) continue;
     const absoluteChange = last.value - first.value;
     if (!Number.isFinite(absoluteChange)) {
       throw new RangeError(`Trend change for metric "${metricId}" is not finite`);
@@ -91,7 +90,7 @@ export function calculateMetricTrends(samples: readonly MetricSample[]): MetricT
 
     output.push({
       metricId,
-      sampleCount: ordered.length,
+      sampleCount: seen.size,
       firstTimestamp: first.timestamp,
       lastTimestamp: last.timestamp,
       firstValue: first.value,
