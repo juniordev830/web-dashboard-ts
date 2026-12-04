@@ -27,6 +27,20 @@ describe('calculateMetricTrends', () => {
     assert.deepEqual(samples, original); // The input order is unchanged.
   });
 
+  test('keeps chronological endpoints, not the observed numeric extrema, across mixed metrics', () => {
+    const samples = Object.freeze([
+      at(2, 900, 'b'), at(3, 20, 'b'), at(1, 10, ' b '),
+      at(3, -10, 'a'), at(1, -5, 'a'), at(2, 100, 'a'),
+    ]);
+    assert.deepEqual(calculateMetricTrends(samples).map(trend => [
+      trend.metricId, trend.sampleCount, trend.firstValue, trend.lastValue,
+      trend.absoluteChange, trend.direction,
+    ]), [
+      ['a', 3, -5, -10, -5, 'down'],
+      ['b', 3, 10, 20, 10, 'up'],
+    ]);
+  });
+
   test('ignores single observations and reports zero-baseline percentage as null', () => {
     const trends = calculateMetricTrends([
       at(1, 10, 'zero'), at(0, 0, 'zero'), at(0, 2, 'single'),
