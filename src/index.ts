@@ -4,6 +4,7 @@ export type { MetricWindow } from './windowed';
 export type { MetricDistribution, MetricObservation } from './statistics';
 
 import { evaluateMetricAlerts } from './alerts';
+import { metricIdentifier } from './metric-id';
 
 export interface DashboardMetric {
   id: string;
@@ -32,9 +33,7 @@ export function calculateSummary(metrics: DashboardMetric[]) {
   const totalsByUnit = new Map<string, number>();
 
   for (const metric of metrics) {
-    if (!metric || typeof metric.id !== 'string' || !metric.id.trim()) {
-      throw new RangeError('Metric id must be a non-empty string');
-    }
+    metricIdentifier(metric?.id);
     if (typeof metric.value !== 'number' || !Number.isFinite(metric.value)) {
       throw new RangeError(`Metric "${metric.id}" must have a finite numeric value`);
     }

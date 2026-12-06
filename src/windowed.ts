@@ -1,5 +1,6 @@
 import { MetricSample, parseTimestamp } from './trends';
 import { interpolateFinite } from './statistics';
+import { metricIdentifier } from './metric-id';
 
 export interface MetricWindow {
   metricId: string;
@@ -30,13 +31,10 @@ export function bucketMetricSamples(
   const seen = new Map<string, Set<number>>();
 
   for (const sample of samples) {
-    if (!sample || typeof sample.metricId !== 'string' || !sample.metricId.trim()) {
-      throw new RangeError('Sample metricId must be non-empty');
-    }
+    const metricId = metricIdentifier(sample?.metricId, 'Sample metricId');
     if (typeof sample.value !== 'number' || !Number.isFinite(sample.value)) {
       throw new RangeError('Sample value must be a finite number');
     }
-    const metricId = sample.metricId.trim();
     const time = parseTimestamp(sample.timestamp);
     const used = seen.get(metricId) ?? new Set<number>();
     if (used.has(time)) throw new RangeError('Duplicate timestamp for metric ' + metricId);

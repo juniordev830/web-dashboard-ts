@@ -1,3 +1,5 @@
+import { metricIdentifier } from './metric-id';
+
 /**
  * Pure UTC time-series analysis for monitoring dashboards.
  * Input samples are never mutated and no network or storage is used.
@@ -52,14 +54,11 @@ export function calculateMetricTrends(samples: readonly MetricSample[]): MetricT
   const groups = new Map<string, TrendGroup>();
 
   for (const sample of samples) {
-    if (!sample || typeof sample.metricId !== 'string' || !sample.metricId.trim()) {
-      throw new RangeError('Sample metricId must be a non-empty string');
-    }
+    const id = metricIdentifier(sample?.metricId, 'Sample metricId');
     if (!Number.isFinite(sample.value)) {
       throw new RangeError(`Sample value for metric "${sample.metricId}" must be finite`);
     }
 
-    const id = sample.metricId.trim();
     const epoch = parseTimestamp(sample.timestamp);
     const group = groups.get(id);
     const point = { timestamp: sample.timestamp, epoch, value: sample.value };

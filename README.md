@@ -26,6 +26,11 @@ O comando `dev` imprime um exemplo local de resumo de métricas. Não inicia ser
 
 ## Funções disponíveis
 
+Resumos, distribuições, alertas e séries temporais validam os identificadores
+com a mesma regra: texto não vazio, até 120 caracteres (unidades UTF-16) e
+sem controles ASCII ou de direção que prejudiquem a exibição. As funções de
+agrupamento retiram espaços das extremidades.
+
 ### `summarizeMetricDistributions(observations)`
 
 Gera um resumo estatístico por métrica: quantidade de observações, mínimo, máximo, média, mediana e percentil 95 (**p95**). Aceita observações sem timestamp, agrupa pelo identificador e **não altera** os dados fornecidos.

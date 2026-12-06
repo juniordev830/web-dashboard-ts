@@ -1,4 +1,5 @@
 import type { DashboardMetric } from './index';
+import { metricIdentifier } from './metric-id';
 
 /** Thresholds are monitoring-demo rules, not clinical or safety limits. */
 export type AlertDirection = 'above' | 'below';
@@ -27,15 +28,6 @@ export interface AlertReport {
   hasMissing: boolean;
 }
 
-function identifier(value: unknown, name: string): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 120) {
-    throw new RangeError(`${name} must be a non-empty string up to 120 characters`);
-  }
-  if (/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/u.test(value)) {
-    throw new RangeError(`${name} contains control characters`);
-  }
-  return value.trim();
-}
 
 function validRule(rule: MetricAlertRule): void {
   if (!rule || (rule.direction !== 'above' && rule.direction !== 'below')) {
@@ -69,7 +61,7 @@ export function evaluateMetricAlerts(
   }
   const observed = new Map<string, number>();
   for (const metric of metrics) {
-    const id = identifier(metric?.id, 'Metric id');
+    const id = metricIdentifier(metric?.id, 'Metric id');
     if (!Number.isFinite(metric.value)) {
       throw new RangeError(`Metric "${id}" must be finite`);
     }
@@ -84,7 +76,7 @@ export function evaluateMetricAlerts(
   };
   for (const rule of rules) {
     validRule(rule);
-    const id = identifier(rule.metricId, 'Rule metric id');
+    const id = metricIdentifier(rule.metricId, 'Rule metric id');
     if (usedRules.has(id)) throw new RangeError(`Duplicate alert rule: ${id}`);
     usedRules.add(id);
     const value = observed.get(id);
