@@ -158,6 +158,8 @@ const janelas = bucketMetricSamples([
 ], 60); // uma janela com media 200
 ```
 
+Para gráficos diários, `summarizeDailyMetrics(samples)` usa a mesma agregação de 1440 minutos, mas retorna `metricId`, `date` (`AAAA-MM-DD` UTC), `count`, `minimum`, `maximum` e `average`, ordenados por dia e depois por métrica. Dias sem amostras não criam linhas.
+
 É uma agregação estatística local, não um pipeline de telemetria ao vivo.
 
 ## Validação e manutenção

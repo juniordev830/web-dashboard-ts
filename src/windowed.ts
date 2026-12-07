@@ -77,3 +77,25 @@ export function bucketMetricSamples(
   return result.sort((a, b) =>
     compareMetricIdentifiers(a.metricId, b.metricId) || a.start.localeCompare(b.start));
 }
+
+export interface DailyMetricSummary {
+  metricId: string;
+  date: string;
+  count: number;
+  minimum: number;
+  maximum: number;
+  average: number;
+}
+
+/** UTC daily summaries in chronological order, then by metric. */
+export function summarizeDailyMetrics(samples: readonly MetricSample[]): DailyMetricSummary[] {
+  return bucketMetricSamples(samples, 1440).map(window => ({
+    metricId: window.metricId,
+    date: window.start.slice(0, 10),
+    count: window.samples,
+    minimum: window.min,
+    maximum: window.max,
+    average: window.mean,
+  })).sort((a, b) => a.date.localeCompare(b.date) ||
+    compareMetricIdentifiers(a.metricId, b.metricId));
+}
