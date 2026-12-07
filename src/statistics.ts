@@ -1,4 +1,4 @@
-import { metricIdentifier } from './metric-id';
+import { compareMetricIdentifiers, metricIdentifier } from './metric-id';
 
 /**
  * Dependency-free descriptive statistics for dashboard metrics.
@@ -85,5 +85,5 @@ export function summarizeMetricDistributions(
     });
   }
 
-  return distributions.sort((a, b) => a.metricId.localeCompare(b.metricId));
+  return distributions.sort((a, b) => compareMetricIdentifiers(a.metricId, b.metricId));
 }

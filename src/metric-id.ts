@@ -8,3 +8,8 @@ export function metricIdentifier(value: unknown, name = 'Metric id'): string {
   }
   return value.trim();
 }
+
+/** Retain locale order, breaking ties without treating distinct IDs as equal. */
+export function compareMetricIdentifiers(a: string, b: string): number {
+  return a.localeCompare(b) || (a < b ? -1 : a > b ? 1 : 0);
+}

@@ -29,7 +29,7 @@ O comando `dev` imprime um exemplo local de resumo de métricas. Não inicia ser
 Resumos, distribuições, alertas e séries temporais validam os identificadores
 com a mesma regra: texto não vazio, até 120 caracteres (unidades UTF-16) e
 sem controles ASCII ou de direção que prejudiquem a exibição. As funções de
-agrupamento retiram espaços das extremidades.
+agrupamento retiram espaços das extremidades. IDs distintos continuam separados mesmo quando a ordenação por idioma os considera equivalentes; nesses casos, o texto exato do ID desempata a ordem.
 
 ### `summarizeMetricDistributions(observations)`
 

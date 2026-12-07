@@ -32,3 +32,25 @@ test('all grouping functions preserve accented identifiers and trim outer spaces
   assert.deepEqual(calculateMetricTrends(samples).map(item => item.metricId), ['métricas']);
   assert.deepEqual(bucketMetricSamples(samples).map(item => item.metricId), ['métricas']);
 });
+
+test('distinct IDs that collate equally have stable output order', () => {
+  const precomposed = 'café';
+  const decomposed = 'cafe\u0301';
+  const expected = [decomposed, precomposed];
+  for (const order of [[precomposed, decomposed], [decomposed, precomposed]]) {
+    const metrics = order.map(metric);
+    const rules = order.map(metricId => ({
+      metricId, direction: 'above' as const, warning: 5, critical: 10,
+    }));
+    const samples = order.flatMap(id => [sample(id, '00'), sample(id, '01')]);
+    const reports = [
+      evaluateMetricAlerts(metrics, rules).alerts,
+      summarizeMetricDistributions(samples),
+      calculateMetricTrends(samples),
+      bucketMetricSamples(samples),
+    ];
+    for (const rows of reports) {
+      assert.deepEqual(rows.map(row => row.metricId), expected);
+    }
+  }
+});

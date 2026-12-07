@@ -1,5 +1,5 @@
 import type { DashboardMetric } from './index';
-import { metricIdentifier } from './metric-id';
+import { compareMetricIdentifiers, metricIdentifier } from './metric-id';
 
 /** Thresholds are monitoring-demo rules, not clinical or safety limits. */
 export type AlertDirection = 'above' | 'below';
@@ -96,7 +96,7 @@ export function evaluateMetricAlerts(
       level, warningThreshold: rule.warning, criticalThreshold: rule.critical
     });
   }
-  alerts.sort((a, b) => a.metricId.localeCompare(b.metricId));
+  alerts.sort((a, b) => compareMetricIdentifiers(a.metricId, b.metricId));
   return {
     alerts,
     counts,
