@@ -1,4 +1,4 @@
-import { metricIdentifier } from './metric-id';
+import { compareMetricIdentifiers, metricIdentifier } from './metric-id';
 
 /**
  * Pure UTC time-series analysis for monitoring dashboards.
@@ -99,5 +99,5 @@ export function calculateMetricTrends(samples: readonly MetricSample[]): MetricT
       direction: absoluteChange > 0 ? 'up' : absoluteChange < 0 ? 'down' : 'flat',
     });
   }
-  return output.sort((a, b) => a.metricId.localeCompare(b.metricId));
+  return output.sort((a, b) => compareMetricIdentifiers(a.metricId, b.metricId));
 }

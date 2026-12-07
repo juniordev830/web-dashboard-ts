@@ -1,6 +1,6 @@
 import { MetricSample, parseTimestamp } from './trends';
 import { interpolateFinite } from './statistics';
-import { metricIdentifier } from './metric-id';
+import { compareMetricIdentifiers, metricIdentifier } from './metric-id';
 
 export interface MetricWindow {
   metricId: string;
@@ -75,5 +75,5 @@ export function bucketMetricSamples(
     }
   }
   return result.sort((a, b) =>
-    a.metricId.localeCompare(b.metricId) || a.start.localeCompare(b.start));
+    compareMetricIdentifiers(a.metricId, b.metricId) || a.start.localeCompare(b.start));
 }
