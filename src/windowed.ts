@@ -12,13 +12,20 @@ export interface MetricWindow {
   mean: number;
 }
 
+/** A returned window with its actual, exclusive upper bound in UTC. */
+export interface BoundedMetricWindow extends MetricWindow {
+  endExclusive: string;
+}
+
+const UTC_DAY_MS = 86_400_000;
+
 /**
  * Aggregate timestamped metrics into UTC-aligned buckets of 1-1440 minutes.
  * No I/O, mutation, locale-dependent dates, or unbounded accumulation.
  */
 export function bucketMetricSamples(
   samples: readonly MetricSample[], windowMinutes = 60
-): MetricWindow[] {
+): BoundedMetricWindow[] {
   if (!Array.isArray(samples)) throw new TypeError('Samples must be an array');
   if (samples.length > 100_000) throw new RangeError('At most 100000 samples');
   if (!Number.isSafeInteger(windowMinutes) || windowMinutes < 1 || windowMinutes > 1440) {
@@ -44,7 +51,7 @@ export function bucketMetricSamples(
     // Anchor every window to the current UTC calendar day. For windows that
     // do not divide 24 hours evenly (e.g. 7 minutes), the final bucket is
     // shorter instead of leaking samples into the next UTC day.
-    const startOfUtcDay = Math.floor(time / 86_400_000) * 86_400_000;
+    const startOfUtcDay = Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS;
     const start = startOfUtcDay +
       Math.floor((time - startOfUtcDay) / width) * width;
     const metricGroups = groups.get(metricId) ?? new Map();
@@ -63,12 +70,14 @@ export function bucketMetricSamples(
     groups.set(metricId, metricGroups);
   }
 
-  const result: MetricWindow[] = [];
+  const result: BoundedMetricWindow[] = [];
   for (const [metricId, metricGroups] of groups) {
     for (const [start, summary] of metricGroups) {
+      const nextUtcDay = (Math.floor(start / UTC_DAY_MS) + 1) * UTC_DAY_MS;
       result.push({
         metricId,
         start: new Date(start).toISOString(),
+        endExclusive: new Date(Math.min(start + width, nextUtcDay)).toISOString(),
         windowMinutes,
         ...summary,
       });
