@@ -114,6 +114,12 @@ src/
 
 `calculateHealthScore(metrics)` começa em 100 e subtrai a penalidade média por métrica: 15 pontos por estado de aviso e 50 por estado crítico. O resultado é arredondado e limitado inferiormente a zero. Uma lista vazia retorna 100 por convenção; isso não comprova disponibilidade de um serviço.
 
+Para exibir saúde no painel, use `describeDashboardHealth(metrics)`. Quando
+não há observações, retorna `{ status: 'NO_DATA', score: null, totalMetrics: 0 }`;
+com dados, retorna o estado global, a pontuação e a contagem habituais. Uma
+medição válida com valor zero continua contando como observação. As funções
+legadas mantêm sua convenção. Veja a [especificação](docs/specs/estado-sem-dados.md).
+
 Exemplo: três métricas, uma em aviso e duas ótimas, produzem pontuação 95 e estado global `WARNING`. O estado global prioriza qualquer crítico sobre qualquer aviso, independentemente da pontuação.
 
 Após `npm run build`, o ponto de entrada definido no pacote é `dist/index.js`. As funções de tendências e alertas ficam nos respectivos módulos; estatísticas e janelas UTC também são exportadas por `src/index.ts`. O comando `npm test` já compila o projeto antes de executar os testes. A pontuação não substitui SLA, SLO ou monitoramento de disponibilidade.
