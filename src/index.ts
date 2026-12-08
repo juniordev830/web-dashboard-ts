@@ -25,7 +25,17 @@ export function formatMetric(metric: DashboardMetric): string {
   return `[${metric.status.toUpperCase()}] ${metric.title}: ${metric.value.toLocaleString()} ${metric.unit}`;
 }
 
-export function calculateSummary(metrics: DashboardMetric[]) {
+type ObservedHealthStatus = 'HEALTHY' | 'WARNING' | 'CRITICAL';
+
+export type DashboardHealth =
+  | { status: 'NO_DATA'; score: null; totalMetrics: 0 }
+  | { status: ObservedHealthStatus; score: number; totalMetrics: number };
+
+export function calculateSummary(metrics: DashboardMetric[]): {
+  totalMetrics: number;
+  totalsByUnit: Record<string, number>;
+  healthStatus: ObservedHealthStatus;
+} {
   if (!Array.isArray(metrics)) {
     throw new TypeError('Metrics must be an array');
   }
@@ -71,6 +81,21 @@ export function calculateSummary(metrics: DashboardMetric[]) {
 export function calculateHealthScore(metrics: DashboardMetric[]): number {
   // Validate the same runtime constraints as the summary before scoring.
   calculateSummary(metrics);
+  return scoreValidatedMetrics(metrics);
+}
+
+/** Distinguish absence of observations from a healthy observed dashboard. */
+export function describeDashboardHealth(metrics: DashboardMetric[]): DashboardHealth {
+  const summary = calculateSummary(metrics);
+  if (summary.totalMetrics === 0) return { status: 'NO_DATA', score: null, totalMetrics: 0 };
+  return {
+    status: summary.healthStatus,
+    score: scoreValidatedMetrics(metrics),
+    totalMetrics: summary.totalMetrics,
+  };
+}
+
+function scoreValidatedMetrics(metrics: DashboardMetric[]): number {
   if (metrics.length === 0) return 100;
 
   const warningCount = metrics.filter(metric => metric.status === 'warning').length;
