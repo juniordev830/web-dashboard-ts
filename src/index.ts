@@ -1,6 +1,6 @@
 export { summarizeMetricDistributions } from './statistics';
 export { bucketMetricSamples, summarizeDailyMetrics } from './windowed';
-export type { DailyMetricSummary, MetricWindow } from './windowed';
+export type { BoundedMetricWindow, DailyMetricSummary, MetricWindow } from './windowed';
 export type { MetricDistribution, MetricObservation } from './statistics';
 
 import { evaluateMetricAlerts } from './alerts';

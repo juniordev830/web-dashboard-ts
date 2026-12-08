@@ -16,11 +16,11 @@ describe('bucketMetricSamples', () => {
     const result = bucketMetricSamples(input, 30);
     assert.deepEqual(result, [
       { metricId: 'cpu', start: '2026-11-09T10:00:00.000Z',
-        windowMinutes: 30, samples: 2, min: 2, max: 7, mean: 4.5 },
+        endExclusive: '2026-11-09T10:30:00.000Z', windowMinutes: 30, samples: 2, min: 2, max: 7, mean: 4.5 },
       { metricId: 'latency', start: '2026-11-09T10:00:00.000Z',
-        windowMinutes: 30, samples: 2, min: 10, max: 30, mean: 20 },
+        endExclusive: '2026-11-09T10:30:00.000Z', windowMinutes: 30, samples: 2, min: 10, max: 30, mean: 20 },
       { metricId: 'latency', start: '2026-11-09T10:30:00.000Z',
-        windowMinutes: 30, samples: 2, min: 40, max: 100, mean: 70 },
+        endExclusive: '2026-11-09T11:00:00.000Z', windowMinutes: 30, samples: 2, min: 40, max: 100, mean: 70 },
     ]);
   });
 
@@ -33,11 +33,11 @@ describe('bucketMetricSamples', () => {
     ];
     assert.deepEqual(bucketMetricSamples(input, 7), [
       { metricId: 'latency', start: '2026-11-09T23:55:00.000Z',
-        windowMinutes: 7, samples: 1, min: 10, max: 10, mean: 10 },
+        endExclusive: '2026-11-10T00:00:00.000Z', windowMinutes: 7, samples: 1, min: 10, max: 10, mean: 10 },
       { metricId: 'latency', start: '2026-11-10T00:00:00.000Z',
-        windowMinutes: 7, samples: 2, min: 20, max: 30, mean: 25 },
+        endExclusive: '2026-11-10T00:07:00.000Z', windowMinutes: 7, samples: 2, min: 20, max: 30, mean: 25 },
       { metricId: 'latency', start: '2026-11-10T00:07:00.000Z',
-        windowMinutes: 7, samples: 1, min: 50, max: 50, mean: 50 },
+        endExclusive: '2026-11-10T00:14:00.000Z', windowMinutes: 7, samples: 1, min: 50, max: 50, mean: 50 },
     ]);
   });
 
@@ -98,4 +98,26 @@ describe('bucketMetricSamples', () => {
     ]);
     assert.equal(result.mean, Number.MIN_VALUE);
   });
+});
+
+test('the public package entry exposes exclusive UTC bounds with unchanged nominal widths', () => {
+  const publicApi: typeof import('./index') = require('./index');
+  const input: MetricSample[] = [
+    { metricId: 'fictitious', timestamp: '2026-12-31T23:59:59.999Z', value: 2 },
+    { metricId: 'fictitious', timestamp: '2027-01-01T00:00:00.000Z', value: 4 },
+  ];
+  const bounds = (minutes: number) => publicApi.bucketMetricSamples(input, minutes)
+    .map(result => [result.start, result.endExclusive, result.windowMinutes]);
+  assert.deepEqual(bounds(7), [
+    ['2026-12-31T23:55:00.000Z', '2027-01-01T00:00:00.000Z', 7],
+    ['2027-01-01T00:00:00.000Z', '2027-01-01T00:07:00.000Z', 7],
+  ]);
+  assert.deepEqual(bounds(1), [
+    ['2026-12-31T23:59:00.000Z', '2027-01-01T00:00:00.000Z', 1],
+    ['2027-01-01T00:00:00.000Z', '2027-01-01T00:01:00.000Z', 1],
+  ]);
+  assert.deepEqual(bounds(1440), [
+    ['2026-12-31T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 1440],
+    ['2027-01-01T00:00:00.000Z', '2027-01-02T00:00:00.000Z', 1440],
+  ]);
 });
