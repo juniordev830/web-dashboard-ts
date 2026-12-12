@@ -97,3 +97,15 @@ test('rejects oversized and control-character metric identifiers', () => {
   }
   assert.equal(summarizeMetricDistributions([{ metricId: 'cpu', value: 1 }])[0].metricId, 'cpu');
 });
+
+test('retains a nonzero midpoint when large opposite-sign values nearly cancel', () => {
+  const high = (2 ** 54) - 2;
+  const low = -(2 ** 54);
+  for (const values of [[low, high], [high, low]]) {
+    const [distribution] = summarizeMetricDistributions(
+      values.map(value => ({ metricId: 'balance', value }))
+    );
+    assert.equal(distribution.mean, -1);
+    assert.equal(distribution.median, -1);
+  }
+});

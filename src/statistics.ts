@@ -22,6 +22,11 @@ export interface MetricDistribution {
 }
 
 export function interpolateFinite(from: number, to: number, fraction: number): number {
+  // Opposite signs can be added safely. For equal weights this also keeps
+  // a small residual that would disappear when rounding their difference.
+  if (fraction === 0.5 && ((from < 0 && to > 0) || (from > 0 && to < 0))) {
+    return (from + to) / 2;
+  }
   const delta = to - from;
   // Apply the offset when it fits, and only split the weights when the difference overflows.
   return Number.isFinite(delta)
