@@ -121,3 +121,16 @@ test('the public package entry exposes exclusive UTC bounds with unchanged nomin
     ['2027-01-01T00:00:00.000Z', '2027-01-02T00:00:00.000Z', 1440],
   ]);
 });
+
+test('retains a nonzero mean when two large opposite-sign samples nearly cancel', () => {
+  const high = (2 ** 54) - 2;
+  const low = -(2 ** 54);
+  for (const values of [[low, high], [high, low]]) {
+    const [window] = bucketMetricSamples(values.map((value, index) => ({
+      metricId: 'balance',
+      timestamp: `2026-11-09T10:0${index}:00.000Z`,
+      value,
+    })));
+    assert.equal(window.mean, -1);
+  }
+});
