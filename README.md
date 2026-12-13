@@ -24,6 +24,25 @@ npm run dev
 
 O comando `dev` imprime um exemplo local de resumo de métricas. Não inicia servidor.
 
+Para gerar um resumo diário UTC a partir dos seus dados, use a entrada padrão:
+
+```bash
+node dist/index.js --daily-json < amostras.json
+```
+
+O arquivo deve conter um array JSON de objetos `metricId`, `timestamp`
+(UTC ISO 8601 canônico com milissegundos) e `value` (número finito).
+O limite é de 8 MiB em UTF-8 e 100 mil amostras. Por exemplo:
+
+```json
+[{"metricId":"latencia","timestamp":"2026-11-02T00:00:00.000Z","value":120}]
+```
+
+A saída padrão contém apenas o array JSON de resumos diários, inclusive `[]`
+quando não há amostras. Entradas inválidas deixam a saída padrão vazia e
+emitem um erro na saída de diagnóstico (código 2). Nada é gravado ou enviado.
+
+
 ## Funções disponíveis
 
 Resumos, distribuições, alertas e séries temporais validam os identificadores

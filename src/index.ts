@@ -5,6 +5,7 @@ export type { MetricDistribution, MetricObservation } from './statistics';
 
 import { evaluateMetricAlerts } from './alerts';
 import { metricIdentifier } from './metric-id';
+import { summarizeDailyMetrics } from './windowed';
 
 export interface DashboardMetric {
   id: string;
@@ -122,6 +123,56 @@ export function main(): void {
 
 }
 
+async function printDailyJson(): Promise<void> {
+  const limit = 8 * 1024 * 1024;
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  try {
+    for await (const chunk of process.stdin as AsyncIterable<Buffer>) {
+      bytes += chunk.length;
+      if (bytes > limit) throw new RangeError('A entrada excede 8 MiB.');
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    if (error instanceof RangeError) throw error;
+    throw new Error('Não foi possível ler a entrada padrão.');
+  }
+
+  let input: string;
+  try {
+    input = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, bytes));
+  } catch {
+    throw new Error('A entrada deve usar UTF-8 válido.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input);
+  } catch {
+    throw new Error('A entrada deve conter JSON válido.');
+  }
+  if (!Array.isArray(parsed)) throw new Error('A entrada deve ser um array JSON de amostras.');
+
+  let summary;
+  try {
+    summary = summarizeDailyMetrics(parsed);
+  } catch {
+    throw new Error('Entrada rejeitada: amostra inválida, horário duplicado na mesma métrica ou mais de 100000 amostras.');
+  }
+  console.log(JSON.stringify(summary));
+}
+
 if (require.main === module) {
-  main();
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    main();
+  } else if (args.length === 1 && args[0] === '--daily-json') {
+    void printDailyJson().catch((error: Error) => {
+      console.error(error.message);
+      process.exitCode = 2;
+    });
+  } else {
+    console.error('Uso: node dist/index.js [--daily-json < amostras.json]');
+    process.exitCode = 2;
+  }
 }
