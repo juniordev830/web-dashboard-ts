@@ -5,7 +5,7 @@ export type { MetricDistribution, MetricObservation } from './statistics';
 
 import { evaluateMetricAlerts } from './alerts';
 import { metricIdentifier } from './metric-id';
-import { summarizeDailyMetrics } from './windowed';
+import { bucketMetricSamples, summarizeDailyMetrics } from './windowed';
 
 export interface DashboardMetric {
   id: string;
@@ -123,7 +123,7 @@ export function main(): void {
 
 }
 
-async function printDailyJson(): Promise<void> {
+async function printMetricsJson(windowMinutes?: number): Promise<void> {
   const limit = 8 * 1024 * 1024;
   const chunks: Buffer[] = [];
   let bytes = 0;
@@ -155,7 +155,9 @@ async function printDailyJson(): Promise<void> {
 
   let summary;
   try {
-    summary = summarizeDailyMetrics(parsed);
+    summary = windowMinutes === undefined
+      ? summarizeDailyMetrics(parsed)
+      : bucketMetricSamples(parsed, windowMinutes);
   } catch {
     throw new Error('Entrada rejeitada: amostra inválida, horário duplicado na mesma métrica ou mais de 100000 amostras.');
   }
@@ -166,13 +168,16 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   if (args.length === 0) {
     main();
-  } else if (args.length === 1 && args[0] === '--daily-json') {
-    void printDailyJson().catch((error: Error) => {
+  } else if ((args.length === 1 && args[0] === '--daily-json') ||
+      (args.length === 2 && args[0] === '--window-json' &&
+      /^[1-9][0-9]{0,3}$/.test(args[1]) && Number(args[1]) <= 1440)) {
+    const windowMinutes = args[0] === '--window-json' ? Number(args[1]) : undefined;
+    void printMetricsJson(windowMinutes).catch((error: Error) => {
       console.error(error.message);
       process.exitCode = 2;
     });
   } else {
-    console.error('Uso: node dist/index.js [--daily-json < amostras.json]');
+    console.error('Uso: node dist/index.js [--daily-json | --window-json MINUTOS] < amostras.json');
     process.exitCode = 2;
   }
 }

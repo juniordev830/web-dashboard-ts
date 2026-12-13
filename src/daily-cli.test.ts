@@ -46,3 +46,36 @@ test('accepts the exact byte cap and rejects larger or invalid input without par
     assert.match(rejected.stderr, message);
   }
 });
+
+test('exports explicit UTC windows, including the last short window of a day', () => {
+  const input = JSON.stringify([
+    { metricId: 'latency', timestamp: '2026-11-02T00:00:00.000Z', value: 30 },
+    { metricId: 'latency', timestamp: '2026-11-01T23:59:59.999Z', value: 10 },
+    { metricId: 'latency', timestamp: '2026-11-01T23:55:00.000Z', value: 20 },
+  ]);
+  const result = cli(input, '--window-json', '7');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), [
+    { metricId: 'latency', start: '2026-11-01T23:55:00.000Z',
+      endExclusive: '2026-11-02T00:00:00.000Z', windowMinutes: 7, samples: 2, min: 10, max: 20, mean: 15 },
+    { metricId: 'latency', start: '2026-11-02T00:00:00.000Z',
+      endExclusive: '2026-11-02T00:07:00.000Z', windowMinutes: 7, samples: 1, min: 30, max: 30, mean: 30 },
+  ]);
+  assert.equal(cli('[]', '--window-json', '1440').stdout.trim(), '[]');
+});
+
+test('rejects invalid window arguments and samples without stdout', () => {
+  for (const args of [['--window-json'], ['--window-json', '0'], ['--window-json', '1441'],
+    ['--window-json', '1e1'], ['--window-json', '1.5'], ['--window-json', '7', 'extra']]) {
+    const result = cli('[]', ...args);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /--window-json/);
+  }
+  const sample = { metricId: 'latency', timestamp: '2026-11-02T00:00:00.000Z', value: 30 };
+  const result = cli(JSON.stringify([sample, sample]), '--window-json', '1');
+  assert.equal(result.status, 2, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /duplicado/);
+});
