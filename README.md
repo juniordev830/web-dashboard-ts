@@ -42,6 +42,19 @@ A saída padrão contém apenas o array JSON de resumos diários, inclusive `[]`
 quando não há amostras. Entradas inválidas deixam a saída padrão vazia e
 emitem um erro na saída de diagnóstico (código 2). Nada é gravado ou enviado.
 
+Para analisar intervalos menores (por exemplo, de 15 minutos) sem importar a
+biblioteca, use:
+
+```bash
+node dist/index.js --window-json 15 < amostras.json
+```
+
+O intervalo deve ser um número inteiro de 1 a 1440 minutos. A saída JSON
+contém apenas janelas com amostras, com início e fim exclusivo UTC
+(`start` e `endExclusive`), contagem, mínimo, máximo e média por métrica.
+As janelas recomeçam à meia-noite UTC; se o intervalo não dividir o dia
+inteiro, a última janela termina à meia-noite e pode ser mais curta.
+
 
 ## Funções disponíveis
 
