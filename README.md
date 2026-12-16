@@ -13,7 +13,7 @@ Biblioteca/utilitário TypeScript de linha de comando para formatar e resumir m�
 
 ## Instalação e comandos
 
-Requer Node.js compatível com as dependências do projeto e npm.
+Use Node.js 20 (versão testada no CI) e npm.
 
 ```bash
 npm ci
@@ -24,19 +24,29 @@ npm run dev
 
 O comando `dev` imprime um exemplo local de resumo de métricas. Não inicia servidor.
 
-Para gerar um resumo diário UTC a partir dos seus dados, use a entrada padrão:
+### Primeiro resumo diário
+
+Depois do build, copie o bloco abaixo. Ele envia dados fictícios pela
+entrada padrão, sem exigir um arquivo de amostras ou iniciar um servidor:
 
 ```bash
-node dist/index.js --daily-json < amostras.json
+node dist/index.js --daily-json <<'JSON'
+[
+  {"metricId":"latencia","timestamp":"2026-11-01T23:59:59.999Z","value":80},
+  {"metricId":"latencia","timestamp":"2026-11-02T00:00:00.000Z","value":120},
+  {"metricId":"latencia","timestamp":"2026-11-02T00:10:00.000Z","value":160}
+]
+JSON
 ```
 
-O arquivo deve conter um array JSON de objetos `metricId`, `timestamp`
-(UTC ISO 8601 canônico com milissegundos) e `value` (número finito).
-O limite é de 8 MiB em UTF-8 e 100 mil amostras. Por exemplo:
+O primeiro objeto do array tem data `2026-11-01`, contagem 1 e média 80.
+O segundo tem data `2026-11-02`, contagem 2 e média 140. A mudança de dia
+é determinada pela meia-noite **UTC**, não pelo horário local.
 
-```json
-[{"metricId":"latencia","timestamp":"2026-11-02T00:00:00.000Z","value":120}]
-```
+Para processar seus dados, use `node dist/index.js --daily-json < amostras.json`.
+A entrada é um array de objetos com `metricId`, `timestamp` (ISO 8601 UTC
+canônico com milissegundos) e `value` (número finito). Limites: 8 MiB em UTF-8
+e 100 mil amostras.
 
 A saída padrão contém apenas o array JSON de resumos diários, inclusive `[]`
 quando não há amostras. Entradas inválidas deixam a saída padrão vazia e
@@ -160,7 +170,7 @@ Após `npm run build`, o ponto de entrada definido no pacote é `dist/index.js`.
 
 - Adicionar uma interface web responsiva e gráficos.
 - Integrar a coleta com uma API real, com autenticação e limites de uso.
-- Adicionar agregação por janelas temporais e visualização de tendências.
+- Visualizar no futuro painel as janelas UTC e tendências já calculadas pela biblioteca.
 - Medir cobertura e integrar lint ao CI.
 
 Projeto de Engenharia de Software em evolução, mantido na conta [juniordev830](https://github.com/juniordev830).
