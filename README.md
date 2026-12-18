@@ -4,6 +4,35 @@
 
 Biblioteca/utilitário TypeScript de linha de comando para formatar e resumir métricas e **analisar tendências temporais por métrica**. O projeto ainda não inclui uma interface web, API ou coleta de telemetria real.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+Apesar do nome, esta versão é uma biblioteca e um utilitário de terminal. O modo diário lê amostras locais pela entrada padrão. Não há interface web nem coleta de telemetria.
+
+```mermaid
+flowchart TD
+  subgraph APP["Componentes do projeto"]
+    I("Entrada e resumo de métricas<br/>src/index.ts")
+    A("Regras de alertas<br/>src/alerts.ts")
+    W("Janelas e totais diários<br/>src/windowed.ts")
+    T("Datas e séries temporais<br/>src/trends.ts")
+    S("Estatísticas e interpolação<br/>src/statistics.ts")
+    M("Identificação de métricas<br/>src/metric-id.ts")
+    I -->|"avalia alertas"| A
+    I -->|"agrupa as amostras"| W
+    W -->|"valida os horários"| T
+    W -->|"reutiliza a interpolação"| S
+    W -->|"valida os identificadores"| M
+    A -->|"compara os identificadores"| M
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class I,A,W,T,S,M card;
+  style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e dados: [`src/index.ts`](src/index.ts) · [`src/alerts.ts`](src/alerts.ts) · [`src/windowed.ts`](src/windowed.ts) · [`src/trends.ts`](src/trends.ts) · [`src/statistics.ts`](src/statistics.ts) · [`src/metric-id.ts`](src/metric-id.ts).
+
 ## Tecnologias
 
 - TypeScript e Node.js
