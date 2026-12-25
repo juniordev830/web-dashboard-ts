@@ -13,12 +13,12 @@ Apesar do nome, esta versão é uma biblioteca e um utilitário de terminal. O m
 ```mermaid
 flowchart TD
   subgraph APP["Componentes do projeto"]
-    I("Entrada e resumo de métricas<br/>src/index.ts")
+    I("CLI stdin e resumo de métricas<br/>src/index.ts")
     A("Regras de alertas<br/>src/alerts.ts")
     W("Janelas e totais diários<br/>src/windowed.ts")
     T("Datas e séries temporais<br/>src/trends.ts")
     S("Estatísticas e interpolação<br/>src/statistics.ts")
-    M("Identificação de métricas<br/>src/metric-id.ts")
+    M("Validação Unicode e identificação<br/>src/metric-id.ts")
     I -->|"avalia alertas"| A
     I -->|"agrupa as amostras"| W
     W -->|"valida os horários"| T
@@ -42,7 +42,7 @@ Código e dados: [`src/index.ts`](src/index.ts) · [`src/alerts.ts`](src/alerts.
 
 ## Instalação e comandos
 
-Use Node.js 20 (versão testada no CI) e npm.
+Use Node.js 24 LTS e npm (versão testada no CI).
 
 ```bash
 npm ci
@@ -99,7 +99,7 @@ inteiro, a última janela termina à meia-noite e pode ser mais curta.
 
 Resumos, distribuições, alertas e séries temporais validam os identificadores
 com a mesma regra: texto não vazio, até 120 caracteres (unidades UTF-16) e
-sem controles ASCII ou de direção que prejudiquem a exibição. As funções de
+sem controles C0/C1, caracteres de direção ou substitutos UTF-16 isolados que prejudiquem a exibição. As funções de
 agrupamento retiram espaços das extremidades. IDs distintos continuam separados mesmo quando a ordenação por idioma os considera equivalentes; nesses casos, o texto exato do ID desempata a ordem.
 
 ### `summarizeMetricDistributions(observations)`
@@ -246,3 +246,46 @@ Para revisar alterações neste projeto, consulte o [guia técnico de validaçã
 ## Código e roteiro de estudo
 
 Quando uma janela vazia deve representar ausência de dados em vez de zero? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+## Distribuição local e manutenção — v1.1.1
+
+A versão disponibiliza a biblioteca CommonJS de métricas e CLI local.
+Não é um dashboard web nem monitor de produção. Node.js 24 e npm são
+necessários para compilar; em execução, apenas Node.js, sem dependências
+de terceiros. A licença MIT do código acompanha o pacote; as ferramentas
+TypeScript, ts-node e tipos npm são exclusivamente de desenvolvimento,
+obtidas separadamente pelo lockfile. Não são incluídos binários do Node,
+bibliotecas externas, dados de clientes, configurações do editor ou credenciais.
+
+O resumo não grava dados: mantenha sua entrada original e redirecione
+a saída para um arquivo **novo**, se desejar. Use apenas métricas autorizadas:
+identificadores válidos são devolvidos como recebidos (após trim); a CLI
+não torna automaticamente informações identificáveis anônimas. Erros de
+validação não imprimem amostras nem resultados parciais. As bibliotecas
+podem emitir diagnósticos com identificadores, por isso não exponha seus
+erros diretamente a usuários externos.
+
+Para preparar a distribuição de fontes:
+
+```bash
+npm ci
+npm audit --audit-level=high
+npm test
+python3 scripts/package.py ../web-dashboard-ts-1.1.1.zip
+python3 -m unittest discover -s tests -p '*_test.py'
+node scripts/benchmark.cjs
+```
+
+Python 3.9+ é usado exclusivamente para empacotar e testar a distribuição.
+O ZIP contém uma lista explícita de fontes, testes, documentação, licença
+e lockfile. Recusa sobrescrita e links simbólicos nos caminhos de entrada
+e saída. Extraia em outra pasta, execute `npm ci && npm test` e rode o
+comando CLI documentado; `dist/index.js` é também a entrada da biblioteca.
+O CI compara dois ZIPs e o build recompilado da extração. As configurações de
+VS Code/Codax são opcionais e ficam no repositório, não no pacote.
+Para rollback, extraia o ZIP da versão anterior em outro diretório e
+recompile com seu lockfile. Nenhum estado é migrado ou apagado.
+
+Benchmark local (Linux, Node 24.24.0, 1.000 amostras sintéticas, cinco
+execuções CLI completas): mediana observada de 83,33 ms, incluindo
+inicialização do processo, parse e serialização. Não é garantia de SLA.

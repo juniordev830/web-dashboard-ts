@@ -1,6 +1,6 @@
 {
   "name": "web-dashboard-ts",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "TypeScript utilities for formatting and summarizing dashboard metrics",
   "main": "dist/index.js",
   "scripts": {

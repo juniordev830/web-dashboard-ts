@@ -79,3 +79,13 @@ test('rejects invalid window arguments and samples without stdout', () => {
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /duplicado/);
 });
+
+test('rejects escaped malformed Unicode identifiers with no sensitive detail in diagnostics', () => {
+  for (const flag of [['--daily-json'], ['--window-json', '15']]) {
+    const result = cli(JSON.stringify([{metricId: 'PRIVATE-KEY\ud800', timestamp: '2026-11-02T10:00:00.000Z', value: 1}]), ...flag);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /amostra inválida/);
+    assert.doesNotMatch(result.stderr, /PRIVATE-KEY/);
+  }
+});
