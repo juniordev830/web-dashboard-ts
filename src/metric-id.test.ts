@@ -54,3 +54,14 @@ test('distinct IDs that collate equally have stable output order', () => {
     }
   }
 });
+
+test('rejects isolated UTF-16 surrogates and display controls without rejecting paired Unicode', () => {
+  for (const id of ['a\ud800', 'a\udfff', 'a\u0085', 'a\u061c', 'a\u200e', 'a\u200f']) {
+    assert.throws(() => summarizeMetricDistributions([sample(id, '00')]), RangeError);
+    assert.throws(() => bucketMetricSamples([sample(id, '00')]), RangeError);
+    assert.throws(() => calculateMetricTrends([sample(id, '00')]), RangeError);
+    assert.throws(() => calculateSummary([metric(id)]), RangeError);
+    assert.throws(() => evaluateMetricAlerts([metric(id)], []), RangeError);
+  }
+  assert.equal(bucketMetricSamples([sample('métrica🚲', '00')])[0].metricId, 'métrica🚲');
+});

@@ -18,9 +18,23 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
+          node-version: 24
       - run: npm ci
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
       - run: npm run build
       - run: npm test
+      - run: python3 -m unittest discover -s tests -p '*_test.py'
+      - run: node scripts/benchmark.cjs
+      - name: Reproducible source package and independent build
+        run: |
+          python3 scripts/package.py "$RUNNER_TEMP/dashboard-a.zip"
+          python3 scripts/package.py "$RUNNER_TEMP/dashboard-b.zip"
+          cmp "$RUNNER_TEMP/dashboard-a.zip" "$RUNNER_TEMP/dashboard-b.zip"
+          unzip -q "$RUNNER_TEMP/dashboard-a.zip" -d "$RUNNER_TEMP/dashboard-clean"
+          cd "$RUNNER_TEMP/dashboard-clean"
+          npm ci
+          npm test
+          python3 -m unittest discover -s tests -p '*_test.py'
+          node scripts/benchmark.cjs
+          diff -r "$GITHUB_WORKSPACE/dist" dist
